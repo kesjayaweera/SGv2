@@ -1,0 +1,186 @@
+{
+    "system": {
+        "name": "SmartGate v2",
+        "version": "2.0.0",
+        "debug": false,
+        "log_level": "INFO"
+    },
+    
+    "model": {
+        "path": "models/yolov5s.engine",
+        "classes": "models/classes/yolov5s.txt",
+        "confidence": 0.5,
+        "input_size": [640, 640],
+        "tensorrt_precision": "FP16"
+    },
+    
+    "gates": [
+        {
+            "id": "gate_001",
+            "name": "Main Entrance",
+            "location": "North Gate",
+            "enabled": true,
+            "pir_sensor": {
+                "pin": 7,
+                "debounce_time": 0.5
+            },
+            "cameras": [
+                {
+                    "id": "cam_001_1",
+                    "name": "Front Camera",
+                    "device_id": 0,
+                    "resolution": [1920, 1080],
+                    "fps": 30,
+                    "camera_type": "csi",
+                    "sensor_id": 0,
+                    "capture_width": 1920,
+                    "capture_height": 1080,
+                    "display_width": 1920,
+                    "display_height": 1080,
+                    "framerate": 30
+                },
+                {
+                    "id": "cam_001_2", 
+                    "name": "Side Camera",
+                    "device_id": 1,
+                    "resolution": [1920, 1080],
+                    "fps": 30,
+                    "camera_type": "csi",
+                    "sensor_id": 1,
+                    "capture_width": 1920,
+                    "capture_height": 1080,
+                    "display_width": 1920,
+                    "display_height": 1080,
+                    "framerate": 30
+                }
+            ],
+            "gate_control": {
+                "open_pin": 11,
+                "close_pin": 13,
+                "stop_pin": 15,
+                "open_sensor_pin": 16,
+                "close_sensor_pin": 18,
+                "open_duration": 5.0,
+                "close_duration": 5.0
+            }
+        },
+        {
+            "id": "gate_002",
+            "name": "Secondary Gate",
+            "location": "South Gate", 
+            "enabled": true,
+            "pir_sensor": {
+                "pin": 19,
+                "debounce_time": 0.5
+            },
+            "cameras": [
+                {
+                    "id": "cam_002_1",
+                    "name": "Front Camera",
+                    "device_id": 2,
+                    "resolution": [1920, 1080],
+                    "fps": 30,
+                    "camera_type": "usb",
+                    "device_id": 0
+                },
+                {
+                    "id": "cam_002_2",
+                    "name": "Side Camera", 
+                    "device_id": 3,
+                    "resolution": [1920, 1080],
+                    "fps": 30,
+                    "camera_type": "usb",
+                    "device_id": 1
+                }
+            ],
+            "gate_control": {
+                "open_pin": 21,
+                "close_pin": 23,
+                "stop_pin": 24,
+                "open_sensor_pin": 26,
+                "close_sensor_pin": 29,
+                "open_duration": 5.0,
+                "close_duration": 5.0
+            }
+        }
+    ],
+    
+    "authorization": {
+        "rules": [
+            {
+                "objects": ["dog", "authorized_dog"],
+                "action": "OPEN",
+                "priority": 1
+            },
+            {
+                "objects": ["cat", "unauthorized_cat"],
+                "action": "CLOSE", 
+                "priority": 2
+            },
+            {
+                "objects": ["person", "human"],
+                "action": "OPEN",
+                "priority": 1
+            },
+            {
+                "objects": ["wild_animal", "deer", "fox"],
+                "action": "CLOSE",
+                "priority": 3
+            }
+        ],
+        "default_action": "CLOSE",
+        "cooldown_period": 10.0
+    },
+    
+    "network": {
+        "mqtt": {
+            "broker_host": "localhost",
+            "broker_port": 1883,
+            "username": "",
+            "password": "",
+            "client_id": "smartgate_v2",
+            "topics": {
+                "gate_status": "smartgate/gates/status",
+                "gate_control": "smartgate/gates/control",
+                "detection_results": "smartgate/detection/results",
+                "system_health": "smartgate/system/health"
+            }
+        },
+        "web_server": {
+            "host": "0.0.0.0",
+            "port": 8000,
+            "cors_origins": ["*"],
+            "static_files": "web/static",
+            "templates": "web/templates"
+        },
+        "reverse_proxy": {
+            "enabled": true,
+            "nginx_config": "config/nginx.conf",
+            "ssl_enabled": false,
+            "domain": "smartgate.local"
+        }
+    },
+    
+    "database": {
+        "type": "sqlite",
+        "path": "data/smartgate.db",
+        "backup_interval": 3600,
+        "retention_days": 30
+    },
+    
+    "logging": {
+        "level": "INFO",
+        "file": "logs/smartgate.log",
+        "max_size": "10MB",
+        "backup_count": 5,
+        "format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    },
+    
+    "performance": {
+        "max_fps": 30,
+        "detection_interval": 0.1,
+        "frame_skip": 2,
+        "gpu_memory_fraction": 0.8,
+        "cpu_cores": 4
+    }
+}

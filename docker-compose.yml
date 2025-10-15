@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  smartgate:
+    build: .
+    container_name: smartgate-v2
+    restart: unless-stopped
+    privileged: true
+    devices:
+      - /dev/video0:/dev/video0
+      - /dev/video1:/dev/video1
+      - /dev/video2:/dev/video2
+      - /dev/video3:/dev/video3
+    volumes:
+      - ./config:/app/config
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./models:/app/models
+      - /sys/class/gpio:/sys/class/gpio:ro
+      - /dev/gpiochip0:/dev/gpiochip0
+    ports:
+      - "8000:8000"
+      - "1883:1883"
+    environment:
+      - PYTHONPATH=/app
+      - CUDA_VISIBLE_DEVICES=0
+    networks:
+      - smartgate-network
+    depends_on:
+      - mqtt-broker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  mqtt-broker:
+    image: eclipse-mosquitto:2.0
+    container_name: smartgate-mqtt
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./docker/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - ./data/mqtt:/mosquitto/data
+      - ./data/mqtt/logs:/mosquitto/log
+    networks:
+      - smartgate-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: smartgate-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./web/static:/usr/share/nginx/html/static
+    networks:
+      - smartgate-network
+    depends_on:
+      - smartgate
+
+networks:
+  smartgate-network:
+    driver: bridge
+
+volumes:
+  smartgate-data:
+  smartgate-logs:
+  smartgate-models:
